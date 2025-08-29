@@ -87,11 +87,34 @@ class BiometricSystem:
         return is_match, similarity
     
     def run_live_detection(self):
-        cap = cv2.VideoCapture(0)
+        # Try different camera backends
+        cap = None
+        backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY]
+        
+        for backend in backends:
+            for i in range(3):
+                cap = cv2.VideoCapture(i, backend)
+                if cap.isOpened():
+                    ret, test_frame = cap.read()
+                    if ret:
+                        print(f"Using camera {i} with backend {backend}")
+                        break
+                cap.release()
+            if cap and cap.isOpened():
+                break
+        
+        if cap is None or not cap.isOpened():
+            print("Cannot open webcam. Check camera permissions and ensure no other apps are using it.")
+            return
+        
+        # Set camera properties
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         
         while True:
             ret, frame = cap.read()
             if not ret:
+                print("Failed to read from camera")
                 break
                 
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
